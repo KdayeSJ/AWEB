@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: shanji-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shanji
+      POSTGRES_PASSWORD: shanji_password_change_me
+      POSTGRES_DB: shanji
+      TZ: Asia/Shanghai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shanji -d shanji"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    container_name: shanji-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://shanji:shanji_password_change_me@db:5432/shanji
+      JWT_SECRET: please-change-this-to-a-random-32-chars-string
+      SERVER_PORT: 3000
+      SERVER_HOST: 0.0.0.0
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
